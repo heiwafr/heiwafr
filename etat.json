@@ -31,12 +31,14 @@
    null,
    null
   ],
-  "traitees": [],
+  "traitees": [
+   1
+  ],
   "complete": null,
   "passees": []
  },
  "dernier": "Clique sur un siège libre.",
- "visites": 1128,
+ "visites": 1130,
  "chiffres": {
   "afficher": true,
   "periode": "décembre 2026",
