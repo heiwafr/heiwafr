@@ -10,6 +10,8 @@ const api = async (chemin: string, methode = 'GET', corps?: unknown) => {
 }
 // Chaque argument est passé tel quel à git, jamais par un shell : un titre piégé ne peut rien exécuter.
 const git = async (...a: string[]) => { const p = Bun.spawn(['git', ...a], { cwd: dossier, stdout: 'pipe', stderr: 'pipe' }); const [o, e] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]); return { ok: (await p.exited) === 0, o, e } }
+// Signature liée à aucun compte GitHub : le robot n'apparaît pas dans les contributeurs et ne gonfle pas les contributions du profil.
+const ROBOT = ['-c', 'user.name=La salle', '-c', 'user.email=robot@salle.invalid']
 const sur = async (...a: string[]) => { const r = await git(...a); if (!r.ok) throw new Error(`git ${a[0]} : ${r.e}`); return r.o }
 
 /** Toutes les demandes ouvertes, pas seulement celle qui a lancé le robot : GitHub peut sauter un passage quand plusieurs se suivent. */
@@ -31,8 +33,8 @@ const apres: Etat = { salle: { ...salle, traitees: salle.traitees.slice(-1000) }
 await Bun.write(`${dossier}/etat.json`, JSON.stringify(apres, null, 1) + '\n'); await dessiner(apres, dossier)
 await sur('add', '-A', '--', 'etat.json', 'README.md', 'images')
 if (!(await git('diff', '--cached', '--quiet')).ok) {
-  await sur('-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '-m', assis ? `Salle : ${reponses.filter((r) => r.code === 'assis').map((r) => r.siege).join(', ')}` : 'Salle : mise à jour')
-  let fait = false; for (let k = 0; k < 3 && !fait; k++) { if (k) await sur('-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'pull', '--rebase', '-q', 'origin', 'main'); fait = (await git('push', '-q', 'origin', 'HEAD:main')).ok }
+  await sur(...ROBOT, 'commit', '-q', '-m', assis ? `Salle : ${reponses.filter((r) => r.code === 'assis').map((r) => r.siege).join(', ')}` : 'Salle : mise à jour')
+  let fait = false; for (let k = 0; k < 3 && !fait; k++) { if (k) await sur(...ROBOT, 'pull', '--rebase', '-q', 'origin', 'main'); fait = (await git('push', '-q', 'origin', 'HEAD:main')).ok }
   if (!fait) throw new Error('Publication impossible après 3 essais, les demandes restent ouvertes pour le prochain passage')
 }
 
